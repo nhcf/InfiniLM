@@ -1,0 +1,32 @@
+--- a/scripts/generate_wrappers.py
++++ b/scripts/generate_wrappers.py
+@@ -2,6 +2,7 @@
+ import concurrent.futures
+ import dataclasses
+ import functools
++import json
+ import os
+ import pathlib
+ import re
+@@ -2320,6 +2321,21 @@
+         strict=args.strict_ops,
+     )
+
++    # Preserve the measured operator and provider order across filesystems.
++    order_file = os.environ.get("INFINILM_A100_WRAPPER_ORDER")
++    if order_file:
++        recorded = json.loads(pathlib.Path(order_file).read_text())
++        if set(recorded) != set(ops):
++            raise ValueError("A100 operator set differs from the recorded build")
++        ordered = {}
++        for name, paths in recorded.items():
++            providers = ops[name]
++            if sorted(str(p.path) for p in providers) != sorted(paths):
++                raise ValueError(f"A100 provider set differs for {name}")
++            by_path = {str(p.path): p for p in providers}
++            ordered[name] = [by_path[path] for path in paths]
++        ops = ordered
++
+     bind_func_names = []
+
+     jobs = _wrapper_gen_jobs(args.with_torch)

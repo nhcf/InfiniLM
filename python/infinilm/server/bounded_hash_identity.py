@@ -79,7 +79,7 @@ def tokenizer_metadata(model_dir):
     return result
 
 
-def metax_device_evidence():
+def metax_device_evidence(tp_size=1):
     """Query the assigned runtime device without trusting a hardware label."""
     import torch
 
@@ -98,15 +98,33 @@ def metax_device_evidence():
 
     count = ctypes.c_int()
     call("mcGetDeviceCount", ctypes.byref(count))
-    if count.value != 1 or torch.cuda.device_count() != 1:
-        raise ValueError("A TP1 replica must see exactly one physical GPU.")
-    bus = ctypes.create_string_buffer(64)
-    device_uuid = (ctypes.c_ubyte * 16)()
-    total, free = ctypes.c_size_t(), ctypes.c_size_t()
-    call("mcDeviceGetPCIBusId", bus, len(bus), 0)
-    call("mcDeviceGetUuid", device_uuid, 0)
-    call("mcMemGetInfo", ctypes.byref(free), ctypes.byref(total))
-    properties = torch.cuda.get_device_properties(0)
+    if tp_size not in (1, 2) or count.value != tp_size or torch.cuda.device_count() != tp_size:
+        raise ValueError(f"TP{tp_size} requires exactly {tp_size} visible devices.")
+    previous = ctypes.c_int()
+    call("mcGetDevice", ctypes.byref(previous))
+    ranks, specs = [], []
+    try:
+        for rank in range(tp_size):
+            call("mcSetDevice", rank)
+            bus = ctypes.create_string_buffer(64)
+            device_uuid = (ctypes.c_ubyte * 16)()
+            total, free = ctypes.c_size_t(), ctypes.c_size_t()
+            call("mcDeviceGetPCIBusId", bus, len(bus), rank)
+            call("mcDeviceGetUuid", device_uuid, rank)
+            call("mcMemGetInfo", ctypes.byref(free), ctypes.byref(total))
+            properties = torch.cuda.get_device_properties(rank)
+            specs.append({"name": properties.name, "total_memory_bytes": total.value,
+                          "torch_total_memory_bytes": properties.total_memory})
+            ranks.append({"logical_device": rank, "pci_bus": bus.value.decode(),
+                          "device_uuid": "GPU-" + str(uuid.UUID(bytes=bytes(device_uuid)))})
+    finally:
+        call("mcSetDevice", previous.value)
+    if any(spec != specs[0] for spec in specs) or len({r["device_uuid"] for r in ranks}) != tp_size:
+        raise ValueError("TP rank hardware or UUID coverage mismatch")
+    if tp_size == 2:
+        return {"common": {"tp_size": tp_size, "rank_hardware": specs}, "ranks": ranks,
+                "runtime_path": str(runtime_path.resolve()), "runtime_sha256": file_sha256(runtime_path),
+                "torch_preload_requested": os.environ.get("INFINILM_PRELOAD_TORCH") == "1"}
     return {
         "common": {
             "name": properties.name,
@@ -120,6 +138,63 @@ def metax_device_evidence():
         "runtime_sha256": file_sha256(runtime_path),
         "torch_preload_requested": os.environ.get("INFINILM_PRELOAD_TORCH") == "1",
     }
+
+
+def nvidia_device_evidence(tp_size=1):
+    """Identify each visible CUDA rank and the CUDA runtime actually mapped by torch."""
+    import torch
+    if tp_size not in (1, 2) or torch.cuda.device_count() != tp_size:
+        raise ValueError(f"TP{tp_size} requires exactly {tp_size} visible CUDA devices.")
+    torch.cuda.init()
+    mapped = set()
+    for line in Path("/proc/self/maps").read_text().splitlines():
+        path = line.split()[-1]
+        if "/libcudart.so" in path and Path(path).is_file():
+            mapped.add(str(Path(path).resolve()))
+    if len(mapped) != 1:
+        raise ValueError(f"Expected one mapped CUDA runtime, got {sorted(mapped)}")
+    runtime_path = Path(mapped.pop())
+    runtime = ctypes.CDLL(str(runtime_path))
+    driver = ctypes.CDLL("libcuda.so.1")
+    if driver.cuInit(0):
+        raise ValueError("CUDA driver initialization failed")
+    def call(name, *args):
+        status = getattr(runtime, name)(*args)
+        if status:
+            raise ValueError(f"CUDA identity query `{name}` failed: {status}")
+    count = ctypes.c_int()
+    call("cudaGetDeviceCount", ctypes.byref(count))
+    if count.value != tp_size:
+        raise ValueError("CUDA runtime and Torch disagree on device count")
+    previous = ctypes.c_int()
+    call("cudaGetDevice", ctypes.byref(previous))
+    ranks, specs = [], []
+    try:
+        for rank in range(tp_size):
+            call("cudaSetDevice", rank)
+            bus, device_uuid = ctypes.create_string_buffer(64), (ctypes.c_ubyte * 16)()
+            total, free = ctypes.c_size_t(), ctypes.c_size_t()
+            call("cudaDeviceGetPCIBusId", bus, len(bus), rank)
+            device = ctypes.c_int()
+            if driver.cuDeviceGetByPCIBusId(ctypes.byref(device), bus):
+                raise ValueError("CUDA driver PCI identity lookup failed")
+            if driver.cuDeviceGetUuid(device_uuid, device):
+                raise ValueError("CUDA driver UUID lookup failed")
+            call("cudaMemGetInfo", ctypes.byref(free), ctypes.byref(total))
+            properties = torch.cuda.get_device_properties(rank)
+            specs.append({"name": properties.name, "total_memory_bytes": total.value,
+                          "torch_total_memory_bytes": properties.total_memory})
+            ranks.append({"logical_device": rank, "pci_bus": bus.value.decode(),
+                          "device_uuid": "GPU-" + str(uuid.UUID(bytes=bytes(device_uuid)))})
+    finally:
+        call("cudaSetDevice", previous.value)
+    if any(spec != specs[0] for spec in specs) or len({r["device_uuid"] for r in ranks}) != tp_size:
+        raise ValueError("TP rank hardware or UUID coverage mismatch")
+    evidence = {"runtime_path": str(runtime_path), "runtime_sha256": file_sha256(runtime_path),
+                "torch_preload_requested": os.environ.get("INFINILM_PRELOAD_TORCH") == "1"}
+    if tp_size == 2:
+        return {"common": {"tp_size": tp_size, "rank_hardware": specs}, "ranks": ranks, **evidence}
+    return {"common": specs[0], **ranks[0], **evidence}
 
 
 def validate_build_manifest(filename, expected, hardware):
@@ -186,8 +261,9 @@ def validate_build_manifest(filename, expected, hardware):
         raise ValueError("The loaded `_infinilm._core` is not the frozen build.")
     if str(module_path) not in maps or file_sha256(module_path) not in native.values():
         raise ValueError("The core extension is absent from native build evidence.")
-    if hardware["runtime_sha256"] != identity["runtime"].get("mcruntime_sha256"):
-        raise ValueError("The loaded MetaX runtime differs from build evidence.")
+    runtime_key = "cuda_runtime_sha256" if identity["device"] in {"nvidia", "cuda"} else "mcruntime_sha256"
+    if hardware["runtime_sha256"] != identity["runtime"].get(runtime_key):
+        raise ValueError("The loaded device runtime differs from build evidence.")
     if hardware.get("torch_preload_requested") != identity["runtime"].get("torch_preload_requested"):
         raise ValueError("The Torch lifecycle bootstrap differs from build evidence.")
     return identity, digest(identity)

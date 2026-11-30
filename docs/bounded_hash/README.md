@@ -1,4 +1,9 @@
-# Bounded-hash routing on MetaX C550
+# Bounded-hash routing
+
+The [NVIDIA A100 guide](a100/README.md) covers the Qwen3-32B BF16 4×TP2 deployment,
+its [measured results](a100/REPORT.md) and [source provenance](a100/PROVENANCE.md).
+
+## MetaX C550
 
 The InfiniLM gateway supports explicit `bounded_hash_v3` and `round_robin`
 policies for independent TP1 replicas of a dense text model. The regular

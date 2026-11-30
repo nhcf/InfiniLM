@@ -22,7 +22,7 @@ from pathlib import Path
 from infinilm.llm.prefix_cache import EMPTY_BLOCK_HASH, hash_block_tokens
 from infinilm.processors.basic_llm_processor import BasicLLMProcessor
 from infinilm.server.bounded_hash_identity import (
-    MANIFEST_ENV, metax_device_evidence, model_metadata, tokenizer_metadata,
+    MANIFEST_ENV, metax_device_evidence, nvidia_device_evidence, model_metadata, tokenizer_metadata,
     validate_build_manifest,
 )
 
@@ -151,7 +151,7 @@ class BoundedHashBackend:
         processor = engine.processor
         if (
             server.cache_type != "paged"
-            or server.tensor_parallel_size != 1
+            or server.tensor_parallel_size not in (1, 2)
             or server.pipeline_parallel_size != 1
             or server.moe_ep_backend != "disabled"
             or server.moe_ep_size != 1
@@ -167,10 +167,18 @@ class BoundedHashBackend:
             or scheduler.has_mamba_cache
             or scheduler._nsa_owner_clock is not None
         ):
-            raise ValueError(
-                "Bounded-hash routing supports only TP1 dense Qwen3/Llama "
-                "text replicas with paged prefix caching and whole prefills."
-            )
+            failures = {
+                "cache_type": server.cache_type != "paged", "tp": server.tensor_parallel_size not in (1, 2),
+                "pp": server.pipeline_parallel_size != 1, "moe_ep_backend": server.moe_ep_backend != "disabled",
+                "moe_ep_size": server.moe_ep_size != 1, "kv_transfer": server.kv_transfer_config is not None,
+                "mla": bool(server.use_mla), "chunked_prefill": bool(server.chunked_prefill_size),
+                "tool_parser": server.tool_call_parser != "none", "skip_load": bool(server.skip_load),
+                "prefix_caching": not server.enable_prefix_caching, "model_type": model.model_type not in {"qwen3", "llama"},
+                "processor_call": type(processor).__call__ is not BasicLLMProcessor.__call__,
+                "speculative": engine.model_runner.speculative_runner is not None,
+                "mamba": bool(scheduler.has_mamba_cache), "nsa": scheduler._nsa_owner_clock is not None,
+            }
+            raise ValueError("Bounded-hash execution profile rejected: " + repr([k for k,v in failures.items() if v]))
         self.max_context_tokens = int(model.hf_config.get(
             "max_position_embeddings", server.max_cache_len
         ))
@@ -226,7 +234,12 @@ class BoundedHashBackend:
                 for name in sources
             },
         }
-        hardware = metax_device_evidence()
+        hardware = (nvidia_device_evidence(server.tensor_parallel_size)
+                    if server.device.split(":", 1)[0] in {"nvidia", "cuda"}
+                    else metax_device_evidence(server.tensor_parallel_size))
+        if server.tensor_parallel_size == 2:
+            from .tp2_layout import verify_layout
+            verify_layout(model, server, hardware)
         expected = {
             "model": model_metadata(model_dir),
             "tokenizer": tokenizer_metadata(model_dir),

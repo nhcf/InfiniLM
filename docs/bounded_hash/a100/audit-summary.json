@@ -1,0 +1,49 @@
+{
+  "source": "original A100 run",
+  "formal_status": "PASS",
+  "rounds": [
+    1,
+    2,
+    3
+  ],
+  "valid_cells": 12,
+  "client_executions": 2304,
+  "success": 2304,
+  "failure": 0,
+  "automatic_generation_post_retries": 0,
+  "actual_prompt_length": 8192,
+  "actual_output_length": 32,
+  "per_arm_formal_requests": 384,
+  "per_arm_formal_output_tokens": 12288,
+  "same_input_groups": 576,
+  "groups_with_any_output_id_difference": 122,
+  "B_vs_D_different_groups": 3,
+  "B_vs_C_different_groups": 121,
+  "real_application_accuracy": "not evaluated",
+  "independent_calibration": {
+    "requests": 55,
+    "synchronized_forwards": 1120,
+    "prefill_samples": 16,
+    "decode_batch_sizes": [
+      1,
+      2,
+      3
+    ],
+    "replicas_loaded": 1
+  },
+  "archived_port_conflicts_before_final_batch": 2,
+  "original_cleanup": {
+    "owned_processes": 0,
+    "job_listeners": 0,
+    "gpu_used_MiB_per_card": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+}

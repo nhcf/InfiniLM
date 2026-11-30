@@ -256,6 +256,10 @@ class Router:
         self.workers[worker].healthy = True
         self._changed.set()
 
+    def mark_healthy(self, worker):
+        self.workers[worker].healthy = True
+        self._changed.set()
+
     def mark_unhealthy(self, worker):
         self.workers[worker].healthy = False
         self._changed.set()

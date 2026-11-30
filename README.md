@@ -17,7 +17,8 @@ InfiniLM 的 `csrc/runtime` 管理 owning Tensor/Memory 和 worker Runtime；
 
 The opt-in [bounded-hash gateway](docs/bounded_hash/README.md) routes text requests
 across complete model replicas. See the [MetaX C550 build guide](docs/bounded_hash/metax/BUILD.md)
-for the pinned native stack used by this branch.
+for the W64 stack. The [NVIDIA A100 guide](docs/bounded_hash/a100/README.md) covers
+the opt-in CUDA/SM80 greedy build and the measured four-replica TP2 deployment.
 
 ## 使用方式
 #### 一、编译并安装 `InfiniCore`

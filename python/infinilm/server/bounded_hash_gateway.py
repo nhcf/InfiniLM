@@ -7,6 +7,7 @@ import copy
 import fcntl
 import json
 import logging
+import secrets
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -290,6 +291,24 @@ def create_app(config):
             "routing_policy": config.routing_policy,
         }
 
+    @app.post("/internal/bounded-hash/recover/{worker}")
+    async def recover(worker: int, request: Request):
+        # Lifecycle-only attestation after a replica restart. Normal selections use the frozen path.
+        if not 0 <= worker < len(config.urls) or not secrets.compare_digest(
+            request.headers.get("authorization", ""), "Bearer " + config.keys[worker]
+        ):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        old = gateway.quarantined.get(worker)
+        if not old or config.routing_policy != "round_robin":
+            return JSONResponse({"error": "No quarantined RR replica"}, status_code=409)
+        current = await gateway.contract(worker, validate_request(await request.json()))
+        new = current["backend_instance_id"]
+        if new == old or gateway.quarantined.get(worker) != old or gateway.router.workers[worker].active_load:
+            return JSONResponse({"error": "Replacement instance required"}, status_code=409)
+        del gateway.quarantined[worker]
+        gateway.router.mark_healthy(worker)
+        return {"worker": worker, "retired_instance": old, "replacement_instance": new, "control_contract_rpcs": 1}
+
     @app.post("/v1/chat/completions")
     async def chat(request: Request):
         try:
@@ -362,7 +381,16 @@ def create_app(config):
             }
 
         async def disconnected():
-            while not await request.is_disconnected():
+            while True:
+                # Starlette's immediately-cancelled receive scope can consume a
+                # concurrent Task.cancel(). Honour the pending cancellation so
+                # the handler can finish after its generation task completes.
+                if asyncio.current_task().cancelling():
+                    return
+                if await request.is_disconnected():
+                    return
+                if asyncio.current_task().cancelling():
+                    return
                 await asyncio.sleep(0.05)
 
         work = asyncio.create_task(aggregate())

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "enabled": true,
+  "routing_policy": "bounded_hash_v3",
+  "host": "127.0.0.1",
+  "port": 7788,
+  "state_lock": "gateway.B.lock",
+  "cost_file": "cost.frozen.json",
+  "page_size": 256,
+  "kv_tokens": 32768,
+  "max_inflight": 3,
+  "virtual_nodes": 128,
+  "skew": 1.25,
+  "cache_ttl_s": 5,
+  "queue_timeout_s": 1800,
+  "request_timeout_s": 1800,
+  "warm_wait_ms": 1000,
+  "prefix_tokens": 7936,
+  "cache_policy": "prefix_lru",
+  "expected_request": {
+    "prompt_tokens": 8192,
+    "output_tokens": 32,
+    "shared_tokens": 7936
+  },
+  "backends": [
+    {
+      "url": "http://127.0.0.1:7789",
+      "key_env": "INFINILM_REPLICA_KEY"
+    },
+    {
+      "url": "http://127.0.0.1:7790",
+      "key_env": "INFINILM_REPLICA_KEY"
+    },
+    {
+      "url": "http://127.0.0.1:7791",
+      "key_env": "INFINILM_REPLICA_KEY"
+    },
+    {
+      "url": "http://127.0.0.1:7792",
+      "key_env": "INFINILM_REPLICA_KEY"
+    }
+  ]
+}

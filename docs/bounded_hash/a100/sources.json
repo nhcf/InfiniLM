@@ -1,0 +1,125 @@
+{
+  "experiment": "Qwen3-32B BF16, 4xTP2 A100, accepted three four-arm blocks on 2026-11-30",
+  "base": "4e48f09274b32ed8c47cbbdc51cf616f2a660385",
+  "measured_lineage": {
+    "infinilm_main_sha": "df54bf0e621595cea9dd57eb4ebb508918127967",
+    "pr616_sha": "581eeaab4db5e60954bf61382f3576a937753f4d",
+    "pr616_patch_sha256": "63c1e08bb924368568716c34a423c3bc7c98dfca44a5c88f7ab289ce8e153ae3",
+    "infiniops_pin_sha": "a4b11fb3730d0d39a93072abfe17925671b9d402",
+    "pr1033_sha": "a6213df839ca8d96509d9b4edaa8872273c76260",
+    "infiniops_integration_sha": "5065e6342f6c6923db759846aa09a753c54525ff",
+    "pr1033_patch_sha256": "84efb2dd4e25bf7a23bfd08149c700bf74503d2e6480d0c883a0da450d6113cf",
+    "source_lock_sha256": "286360288d3d79c374d4c1e96cfdfeaf1693ff191245ed6880ee24e53999086c",
+    "source_tree_sha256": "0e413558b041be355a2b7526a86b145b33f1d664e649c0345ff995eb010eb369",
+    "infinilm_effective_sha": "82b5687a513778eaec4f3f23664bf4a2189847af",
+    "cuda_adapter_sha256": "16989bf006e81ad6b4feb114760b40f3f5d94fef47368f717ba6784b9dc9eb15"
+  },
+  "effective_trees": {
+    "python/infinilm": {
+      "files": 89,
+      "sha256": "86f49a51acd96dbae9c6f60aefc69f4363499ef74fe2f67ef3e440ab28b33c26"
+    },
+    "csrc": {
+      "files": 325,
+      "sha256": "5ea0668db546b34249021d9fb8f07031910142b194eda908329165ace1004fc4"
+    },
+    "pybind11/include": {
+      "files": 54,
+      "sha256": "08d6107d41c1dc470c4d54b7f0da28fe1c8fffa37ecec26defa0cf19aa124c6f"
+    }
+  },
+  "measured_runtime_files": {
+    "python/infinilm/server/inference_server.py": "0e116d11061bc5716fb8f00a3276325831f405b415444594f16771bd1c1afe70",
+    "python/infinilm/server/bounded_hash_identity.py": "1d2c799e9710dbc38cc20a75a6134438f11ba4ae8fb05240cb2916f4c0c5ae49",
+    "python/infinilm/server/bounded_hash_backend.py": "43b0588b082e1dcf73d2756afd6cf1ed77ccdd2d3b70e7ad8f5ac4a135845941",
+    "python/infinilm/server/bounded_hash_config.py": "c8c3d09bef565ca87a2284bfd3db2246020db2dda0249ab5d831ade427d7856e",
+    "python/infinilm/server/bounded_hash_gateway.py": "b6ee9fe7cf9be0eb6a4a106f5150de9b7d0e2fab2b08fc86d8adf36578735fe7",
+    "python/infinilm/server/tp2_layout.py": "916b773ff3f5a59a2b972826946da34b52ee3896a0bcf92bb5df832f92afd0b9",
+    "python/infinilm/routing/bounded_hash/cache_router_v3.py": "86c7e2902eb84cfc8207824d09a7d21f4d9379972602952dd400b33fdc7fc34b",
+    "python/infinilm/routing/bounded_hash/phase_router.py": "b17a5b6f92c88ed64abb455d492cfdd5ac0a2546a82125951e7480ff9ba09364",
+    "python/infinilm/routing/bounded_hash/round_robin_router.py": "00c76e2b4561e19b57c57b163fe05e0998a74c459cbcf85b064d147cc33990b5",
+    "python/infinilm/llm/cache_manager.py": "054d59de3824b24e674ed948efa7c219c72eec9f39e9820214a29777d9dd4b84",
+    "python/infinilm/llm/prefix_cache.py": "584367fd1d5a46932a5a9a96247091664071ec4e1d1fa21749a49fc23f248fa1",
+    "python/infinilm/llm/scheduler.py": "78f751bb2f4ceeb70c3b138722e91e98c101adf8b351737f6dd182c9208a4273",
+    "python/infinilm/processors/basic_llm_processor.py": "336de8a416d4e18bade260e41c98a6d4aafbf5ef361ae94a5611b0c7cb45816a"
+  },
+  "measured_wrappers": {
+    "tools/production_entry.py": "581c2c0df9c8ab2bfcc57bfc35476fe153739fb4e2d861e7a6d69ec74b36f0b4",
+    "scripts/gateway_entry.py": "3cb777ea3d53634810d02db2bc99ce2f41a903aa4bac27475045a0d7af107ec5",
+    "scripts/calibration_server.py": "fd0a19a54fa3a6362599bdf08e2550ec11648fa52fbd9a9b27aabc0455085c48",
+    "scripts/calibrate.py": "8a5dbcc489b9ffa283b2d35bc716b074be6808dd1226c5d823720a1fdd7373aa",
+    "scripts/prepare_manifest.py": "9be68397fa5e046e5ab83bec8bd44daa1c966bf06eb2952ef2edb365c9ac66b2",
+    "tools/formal_with_token_audit.py": "9f00b5612a2f13349d95ec5b9ddb303a576d1cc4f37fd8d5ec4f4f85f26b1009"
+  },
+  "measured_mapped_binaries": {
+    "_infinilm.cpython-312-x86_64-linux-gnu.so": "92ed3603f212b48d8e46c7ea0283fd3eaa9048d8d358547b219b3c939ab01bc2",
+    "libinfiniccl.so": "b5188e2b8a67b562221229381c9dd5b88be382f611eaea9e482630666139a955",
+    "libinfinilm_runtime.so": "f13057de8671e63bf052cc9cfeb838dee6c0de31ccf53be0c360f093692a4be1",
+    "libinfiniops.so": "f2e8bad3123bc289e5c6587a7267a0e2414fbfad76a7f8468ab4ae6d19384125",
+    "libinfinirt.so": "f6ab46cc1f6e1625efa53aabe5828adac18dff1c152e1d3b11127de2999b0c0b"
+  },
+  "physical_model_config_sha256": "97e295b63283935788fac5e4f8860862a56d4089538cafc93f0431f2ebe483bb",
+  "model_index_sha256": "bed42c6c55274bc08a1f616bceb3bcb84b3f02cb6584c573bd18c6519291ecd0",
+  "tokenizer": {
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+    "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+    "merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+  },
+  "measured_locks": {
+    "FORMAL_LOCK.json": "559b75492a6723c3c3c5d45b0dbe4b55d0d781aa19f4651eba079150c05a20df",
+    "FORMAL_WRAPPER_LOCK.json": "db8f2fa612ce52559f433b6a6f94f3f0e13d46ff7fb7e13134c37a5473bbb016",
+    "source/source_lock.json": "286360288d3d79c374d4c1e96cfdfeaf1693ff191245ed6880ee24e53999086c",
+    "configs/cost.frozen.json": "fc7421da67d589953ec1358c8652bd20c9d309fa292259a411b5b3810736bc56",
+    "metrics.csv": "489ce1dac28a2d1cebb291bf92505d3fc81a44d8be830fe85be4da72496313f8",
+    "paired.csv": "847464f917789998ef38ec3613e06fbb8008de8a451b2f5f823553edf7f0fc18",
+    "audit.json": "3fa6425142742d4577c9d6ea2500773756d7fc20db45315c40a0836d486ec12e",
+    "formal_audit.json": "3ade533300a1685914d394cd1ea212d32ce34f75a1ea4808b3e861a15075f56f"
+  },
+  "measured_native_profile": {
+    "csrc/engine/request_sampling.cpp": "a408dd3ff3e79f1f97014de8b4bd5cf08616bcd643c5cd2fe1fbac868baf1cf5",
+    "xmake.lua": "b53248a1adca060a94ffe1237d82e8d529d9fe21fa9d969af1a9b91387698a42"
+  },
+  "prebind_fix": {
+    "before_sha256": "5c26327cba9c5850d871e3a9f1041ca2f1a24edb96c837309936d1d239796988",
+    "after_sha256": "581c2c0df9c8ab2bfcc57bfc35476fe153739fb4e2d861e7a6d69ec74b36f0b4"
+  },
+  "a100_patches": {
+    "cuda_greedy_only.patch": {
+      "recorded_sha256": "d3b8b277fdd922ff35e04777ada3925b275c1153b793d59b9c8c1b009379af5c",
+      "release_sha256": "30d373075f95745d1c8a11c1b27f8a28c1410e6efcd05ad3ba2d870cb164f75b"
+    },
+    "cuda_xmake.patch": {
+      "recorded_sha256": "31e8ed562896516c1d57288517646483ce171f001c2f6eadd3918766e554bbef",
+      "release_sha256": "21a5717236d93b497839025e8aee4fb0bc9de14590e142537d0cadaf92374f8e"
+    }
+  },
+  "model_header_fingerprint": "5e3336e30c44742daeaaddf9bd4362e9519c50abd39d27a4c42bbe77953c5325",
+  "release_formatting": {
+    "python/infinilm/server/tp2_layout.py": {
+      "measured": "916b773ff3f5a59a2b972826946da34b52ee3896a0bcf92bb5df832f92afd0b9",
+      "release": "1d7bd887ead016f2d36f1e874a893973f04f28487a2c62703d56960e909abc10",
+      "change": "Remove one trailing blank line at EOF."
+    }
+  },
+  "release_python_tree": {
+    "files": 89,
+    "sha256": "b388498878b0ed80d5de6416bfaf3e5a8c50ae81d9293a58e833485e93560545"
+  },
+  "build_generator": {
+    "parent_ops_tree": "f1617e0850ef0319702def4807bf17a23ebf3def",
+    "ordered_generator_tree": "e24c11b607e2808bec866cbeb672f8d99513d193",
+    "operator_count": 567,
+    "order_sha256": "40e96fe6f047ec05a43a2a3d5faf29e852c56e7d14c981ca5feb52ec7ab8ea1c"
+  },
+  "generated_native_sources": {
+    "InfiniRT": {
+      "files": 30,
+      "sha256": "b662a3904e34ae013731cffff7d00a54ed0c49dc0e651a25ab40e5af1afe80c8"
+    },
+    "InfiniOps": {
+      "files": 3413,
+      "sha256": "583f53b603604b0be7e1e4301879b5fb11535ab9249c69847fa4ce484e2c0928"
+    }
+  }
+}
